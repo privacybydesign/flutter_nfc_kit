@@ -26,7 +26,7 @@ This library uses [ndef](https://pub.dev/packages/ndef) for NDEF record encoding
 
 ## Contributing
 
-Please refer to [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
+Please refer to [CONTRIBUTING.md](https://github.com/nfcim/flutter_nfc_kit/blob/master/CONTRIBUTING.md) for more information.
 
 ## Setup
 
@@ -35,9 +35,10 @@ Please refer to [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
 We have the following minimum version requirements for Android plugin:
 
 * Java 17
-* Gradle 8.9
-* Android SDK 24 (you must set corresponding `jvmTarget` in you app's `build.gradle`)
-* Android Gradle Plugin 8.7
+* Gradle 9.2.1
+* Android SDK 24 (you must set corresponding `jvmTarget` in your app's `build.gradle`)
+* Android Gradle Plugin 9.0.1
+* AGP 9 release builds using optimized resource shrinking must keep non-final resource IDs enabled with `android.nonFinalResIds=true`.
 
 To use this plugin on Android, you also need to:
 
@@ -61,7 +62,7 @@ Make sure you understand the statement above and the protocol before using this 
 
 ## Usage
 
-We provide [simple code example](example/example.md) and a [example application](example/lib).
+We provide a [simple code example](https://github.com/nfcim/flutter_nfc_kit/blob/master/example/example.md) and an [example application](https://github.com/nfcim/flutter_nfc_kit/tree/master/example/lib).
 
 Refer to the [documentation](https://pub.dev/documentation/flutter_nfc_kit/) for more information.
 
@@ -71,7 +72,35 @@ We use error codes with similar meaning as HTTP status code. Brief explanation a
 
 ### Operation Mode
 
-We provide two operation modes: polling (default) and event streaming. Both can give the same `NFCTag` object. Please see [example](example/example.md) for more details.
+We provide two operation modes: polling (default) and event streaming. Both can give the same `NFCTag` object. Please see the [example](https://github.com/nfcim/flutter_nfc_kit/blob/master/example/example.md) for more details.
+
+### Skipping automatic NDEF discovery (Android and iOS)
+
+Applications that communicate with a card through raw commands can skip the
+initial NDEF check on both platforms:
+
+```dart
+final tag = await FlutterNfcKit.poll(
+  checkNDEF: false,
+);
+```
+
+`checkNDEF` defaults to `true` and is ignored on Web. On Android, setting it to
+`false` sets `FLAG_READER_SKIP_NDEF_CHECK`, so the platform's NDEF methods are
+unavailable for that session. On iOS,
+`checkNDEF: false` skips `queryNDEFStatus` after connecting: NDEF metadata stays
+at its default values (`false`, zero or empty), even for an NDEF-capable tag.
+The iOS NDEF methods still contact the tag when explicitly invoked. Raw
+`transceive` commands remain available on both platforms. FeliCa PMm metadata
+is still collected on iOS.
+
+This avoids an extra exchange before the first application command. The time
+saved depends on the device and tag; it does not change the polling technology
+selection or guarantee a higher discovery success rate.
+
+The existing `androidCheckNDEF` parameter is deprecated. If explicitly provided,
+it overrides `checkNDEF` on Android only, preserving existing Android-only
+behavior. Replace it with `checkNDEF` to control discovery on both platforms.
 
 ### Performance Optimization (Android)
 
