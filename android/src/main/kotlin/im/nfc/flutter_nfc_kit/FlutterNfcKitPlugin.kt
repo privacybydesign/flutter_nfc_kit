@@ -69,7 +69,17 @@ class FlutterNfcKitPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
                 } catch (_: Throwable) {}
             }
             val transceiveMethod = this.javaClass.getMethod("transceive", ByteArray::class.java)
-            return transceiveMethod.invoke(this, data) as ByteArray
+            try {
+                return transceiveMethod.invoke(this, data) as ByteArray
+            } catch (ex: InvocationTargetException) {
+                // Reflection wraps what transceive threw, and the wrapper has no
+                // message of its own. Throw the original instead, so that its type
+                // and message reach Dart: a TagLostException then arrives as
+                // "Communication error" with "Tag was lost." in the details.
+                val cause = ex.cause
+                if (cause is Exception) throw cause
+                throw ex
+            }
         }
 
         private fun ensureNfcHandler() {
